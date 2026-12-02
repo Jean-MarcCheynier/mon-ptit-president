@@ -31,7 +31,7 @@ liées au domaine sont à refaire.
 - [x] 5. Artifact Registry, image `api:3e0ac45`, secrets, `api-runtime`, Cloud Run `api` (health OK)
 - [x] 5.5 bis. Nouvelle révision Cloud Run : `APP_URL`, `MAIL_FROM` (et `smtp-pass` latest)
 - [x] 7. Seed : 44 candidats, 8 favoris
-- [ ] 6. OAuth : Branding (domaine + 3 liens), publication, client, secret, révision Cloud Run
+- [x] 6. OAuth : app publiée, client `485495876485-09e2hcesdul5qqkjddmlkelk66nl8j2u`, secret, révision Cloud Run
 - [ ] 8. Cloudflare Pages
 - [ ] 9. Worker `api-proxy`
 - [ ] 10. Recette
@@ -350,4 +350,4 @@ instant passé, dans la fenêtre de restauration du plan). Revenir à la révisi
 | GCP         | Secrets                           | `database-url`, `jwt-access-secret`, `smtp-pass`, `google-client-secret`                                                                  |
 | GCP         | Service account                   | `api-runtime` (secretAccessor par secret)                                                                                                 |
 | GCP         | Cloud Run service                 | `api`, europe-west1, 0–1, 512 MiB, port 3000, `https://api-485495876485.europe-west1.run.app`                                             |
-| GCP         | OAuth branding + client Web       | `mon-ptit-president-prod`                                                                                                                 |
+| GCP         | OAuth branding + client Web       | `mon-ptit-president-prod`, client ID `485495876485-09e2hcesdul5qqkjddmlkelk66nl8j2u.apps.googleusercontent.com`                           |
