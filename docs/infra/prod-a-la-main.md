@@ -33,7 +33,7 @@ liées au domaine sont à refaire.
 - [x] 7. Seed : 44 candidats, 8 favoris
 - [x] 6. OAuth : app publiée, client `485495876485-09e2hcesdul5qqkjddmlkelk66nl8j2u`, secret, révision Cloud Run
 - [x] 8. Cloudflare Pages `mon-ptit-president-prod` (Direct Upload, build `3e0ac45`), domaine `monptitpresident.eu` actif
-- [ ] 9. Worker `api-proxy`
+- [x] 9. Worker `api-proxy`, route `monptitpresident.eu/api/*`, workers.dev et Preview URLs désactivés
 - [ ] 10. Recette
 
 ## ⚠️ À faire avant d'ouvrir aux joueurs : #80 et #88
