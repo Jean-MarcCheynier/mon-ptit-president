@@ -255,9 +255,15 @@ Les migrations ont déjà été appliquées par le démarrage de Cloud Run (éta
 
 ## 8. Cloudflare Pages : le front
 
-On choisit **Direct Upload** et pas _Connect to Git_ : les futurs workflows GitHub Actions
-déploieront avec `wrangler pages deploy`, qui ne marche qu'avec un projet en Direct Upload, et
-un projet ne peut pas changer de mode après sa création.
+On choisit **Direct Upload** et pas _Connect to Git_ (décidé le 2026-12-02), et un projet ne peut
+pas changer de mode après sa création :
+
+- avec Git, Cloudflare publierait le front à chaque merge sur `main` alors que l'API (Cloud Run)
+  reste déployée à part : front et API désynchronisés (schémas partagés de `packages/shared`) ;
+- les previews `*.pages.dev` construites par Cloudflare n'auraient pas d'API derrière (le Worker
+  n'est routé que sur le domaine) ; les previews complètes (#84) passent par GitHub Actions ;
+- #83 déploiera API puis front dans un même workflow, sur le même commit, avec
+  `wrangler pages deploy`.
 
 1. En local : `pnpm turbo run build --filter=@presidency-bingo/web` → dossier `apps/web/dist`.
 2. Cloudflare → **Workers & Pages → Create → Pages → Upload assets** : projet
