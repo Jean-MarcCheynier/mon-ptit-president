@@ -24,12 +24,12 @@ Mis à jour au fil du montage : c'est le point de reprise (autre machine, autre 
 Le domaine est passé de `monptitpresient.online` à `monptitpresident.eu` (2026-12-02) : les étapes
 liées au domaine sont à refaire.
 
-- [ ] 1. DNS `monptitpresident.eu` délégué à Cloudflare, Full (strict), Always HTTPS
+- [x] 1. DNS `monptitpresident.eu` délégué à Cloudflare (NS `lana` / `wesley`), Full (strict), Always HTTPS
 - [x] 2. Neon `eu-central-1`, branche `production`, base `app`
-- [ ] 3. Resend : nouveau domaine vérifié, nouvelle clé API → nouvelle version de `smtp-pass`
+- [x] 3. Resend : nouveau domaine vérifié, nouvelle clé API → nouvelle version de `smtp-pass`
 - [x] 4. Projet GCP `mon-ptit-president-prod`, facturation, budget 5 €, APIs
 - [x] 5. Artifact Registry, image `api:3e0ac45`, secrets, `api-runtime`, Cloud Run `api` (health OK)
-- [ ] 5.5 bis. Nouvelle révision Cloud Run : `APP_URL`, `MAIL_FROM` (et `smtp-pass` latest)
+- [x] 5.5 bis. Nouvelle révision Cloud Run : `APP_URL`, `MAIL_FROM` (et `smtp-pass` latest)
 - [x] 7. Seed : 44 candidats, 8 favoris
 - [ ] 6. OAuth : Branding (domaine + 3 liens), publication, client, secret, révision Cloud Run
 - [ ] 8. Cloudflare Pages
@@ -335,19 +335,19 @@ instant passé, dans la fenêtre de restauration du plan). Revenir à la révisi
 
 À remplir au fur et à mesure (noms et identifiants, **jamais de valeurs secrètes**).
 
-| Fournisseur | Ressource                         | Nom / ID                                                                                              |
-| ----------- | --------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Cloudflare  | Zone (NS à noter)                 | `monptitpresident.eu`                                                                                 |
-| Cloudflare  | SSL mode, Always HTTPS            | Full (strict), on                                                                                     |
-| Cloudflare  | DNS Resend (SPF, DKIM, MX)        | à noter (sur l'ancien domaine : CNAME `send`, TXT DKIM, TXT `_dmarc`, MX `@`, tous DNS only)          |
-| Cloudflare  | Pages project (Direct Upload)     | `mon-ptit-president`, custom domain apex                                                              |
-| Cloudflare  | Worker + var `API_ORIGIN` + route | `api-proxy`, `monptitpresident.eu/api/*`                                                              |
-| Neon        | Projet / région / branche / base  | `mon-ptit-president`, `ep-curly-paper-bgajrot0` (eu-central-1), `production`, `app`, rôle `app_owner` |
-| Resend      | Domaine + clé API                 |                                                                                                       |
-| GCP         | Projet + budget                   | `mon-ptit-president-prod`, 5 €/mois                                                                   |
-| GCP         | APIs activées                     | run, artifactregistry, secretmanager                                                                  |
-| GCP         | Artifact Registry                 | `europe-west1/api`, cleanup keep 5                                                                    |
-| GCP         | Secrets                           | `database-url`, `jwt-access-secret`, `smtp-pass`, `google-client-secret`                              |
-| GCP         | Service account                   | `api-runtime` (secretAccessor par secret)                                                             |
-| GCP         | Cloud Run service                 | `api`, europe-west1, 0–1, 512 MiB, port 3000, `https://api-485495876485.europe-west1.run.app`         |
-| GCP         | OAuth branding + client Web       | `mon-ptit-president-prod`                                                                             |
+| Fournisseur | Ressource                         | Nom / ID                                                                                                                                  |
+| ----------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Cloudflare  | Zone (NS `lana`, `wesley`)        | `monptitpresident.eu`                                                                                                                     |
+| Cloudflare  | SSL mode, Always HTTPS            | Full (strict), on                                                                                                                         |
+| Cloudflare  | DNS Resend (SPF, DKIM, MX)        | CNAME `send` → `send.forge.rmta.net`, TXT `resend._domainkey`, TXT `_dmarc` (p=none), tous DNS only ; pas de MX racine (pas de réception) |
+| Cloudflare  | Pages project (Direct Upload)     | `mon-ptit-president`, custom domain apex                                                                                                  |
+| Cloudflare  | Worker + var `API_ORIGIN` + route | `api-proxy`, `monptitpresident.eu/api/*`                                                                                                  |
+| Neon        | Projet / région / branche / base  | `mon-ptit-president`, `ep-curly-paper-bgajrot0` (eu-central-1), `production`, `app`, rôle `app_owner`                                     |
+| Resend      | Domaine + clé API                 |                                                                                                                                           |
+| GCP         | Projet + budget                   | `mon-ptit-president-prod`, 5 €/mois                                                                                                       |
+| GCP         | APIs activées                     | run, artifactregistry, secretmanager                                                                                                      |
+| GCP         | Artifact Registry                 | `europe-west1/api`, cleanup keep 5                                                                                                        |
+| GCP         | Secrets                           | `database-url`, `jwt-access-secret`, `smtp-pass`, `google-client-secret`                                                                  |
+| GCP         | Service account                   | `api-runtime` (secretAccessor par secret)                                                                                                 |
+| GCP         | Cloud Run service                 | `api`, europe-west1, 0–1, 512 MiB, port 3000, `https://api-485495876485.europe-west1.run.app`                                             |
+| GCP         | OAuth branding + client Web       | `mon-ptit-president-prod`                                                                                                                 |
