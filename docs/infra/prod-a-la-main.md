@@ -32,7 +32,7 @@ liées au domaine sont à refaire.
 - [x] 5.5 bis. Nouvelle révision Cloud Run : `APP_URL`, `MAIL_FROM` (et `smtp-pass` latest)
 - [x] 7. Seed : 44 candidats, 8 favoris
 - [x] 6. OAuth : app publiée, client `485495876485-09e2hcesdul5qqkjddmlkelk66nl8j2u`, secret, révision Cloud Run
-- [ ] 8. Cloudflare Pages
+- [x] 8. Cloudflare Pages `mon-ptit-president-prod` (Direct Upload, build `3e0ac45`), domaine `monptitpresident.eu` actif
 - [ ] 9. Worker `api-proxy`
 - [ ] 10. Recette
 
@@ -267,7 +267,7 @@ pas changer de mode après sa création :
 
 1. En local : `pnpm turbo run build --filter=@presidency-bingo/web` → dossier `apps/web/dist`.
 2. Cloudflare → **Workers & Pages → Create** → lien **« Looking to deploy Pages? Get started »**
-   en bas de l'écran → **Upload assets** : projet `mon-ptit-president`, déposer le **contenu** de
+   en bas de l'écran → **Upload assets** : projet `mon-ptit-president-prod`, déposer le **contenu** de
    `apps/web/dist`. Branche de production : `main`.
 
    ⚠️ Piège : l'écran _Create_ propose d'abord un **Worker** (« Upload static files »). Il crée un
@@ -278,7 +278,10 @@ pas changer de mode après sa création :
 4. **Custom domains → Set up a custom domain** → `monptitpresident.eu` (Cloudflare crée l'enregistrement DNS).
    Optionnel : `www.monptitpresident.eu` + une _Redirect Rule_ `www` → apex.
 
-Contrôle : `https://monptitpresident.eu` affiche l'accueil ; `https://monptitpresident.eu/api/health` renvoie encore
+Le custom domain reste quelques minutes en _Initializing_ : le domaine répond alors **522**, c'est
+normal, attendre _Active_.
+
+Contrôle : `https://monptitpresident.eu` et `https://monptitpresident.eu/login` affichent l'app ; `https://monptitpresident.eu/api/health` renvoie encore
 du HTML (le Worker n'est pas branché).
 
 ## 9. Worker « api-proxy » : `/api/*` → Cloud Run
@@ -351,7 +354,7 @@ instant passé, dans la fenêtre de restauration du plan). Revenir à la révisi
 | Cloudflare  | Zone (NS `lana`, `wesley`)        | `monptitpresident.eu`                                                                                                                     |
 | Cloudflare  | SSL mode, Always HTTPS            | Full (strict), on                                                                                                                         |
 | Cloudflare  | DNS Resend (SPF, DKIM, MX)        | CNAME `send` → `send.forge.rmta.net`, TXT `resend._domainkey`, TXT `_dmarc` (p=none), tous DNS only ; pas de MX racine (pas de réception) |
-| Cloudflare  | Pages project (Direct Upload)     | `mon-ptit-president`, custom domain apex                                                                                                  |
+| Cloudflare  | Pages project (Direct Upload)     | `mon-ptit-president-prod` (`mon-ptit-president-prod.pages.dev`), custom domain apex                                                       |
 | Cloudflare  | Worker + var `API_ORIGIN` + route | `api-proxy`, `monptitpresident.eu/api/*`                                                                                                  |
 | Neon        | Projet / région / branche / base  | `mon-ptit-president`, `ep-curly-paper-bgajrot0` (eu-central-1), `production`, `app`, rôle `app_owner`                                     |
 | Resend      | Domaine + clé API                 |                                                                                                                                           |
