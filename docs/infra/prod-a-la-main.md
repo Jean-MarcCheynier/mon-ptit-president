@@ -266,8 +266,13 @@ pas changer de mode après sa création :
   `wrangler pages deploy`.
 
 1. En local : `pnpm turbo run build --filter=@presidency-bingo/web` → dossier `apps/web/dist`.
-2. Cloudflare → **Workers & Pages → Create → Pages → Upload assets** : projet
-   `mon-ptit-president`, déposer le **contenu** de `apps/web/dist`. Branche de production : `main`.
+2. Cloudflare → **Workers & Pages → Create** → lien **« Looking to deploy Pages? Get started »**
+   en bas de l'écran → **Upload assets** : projet `mon-ptit-president`, déposer le **contenu** de
+   `apps/web/dist`. Branche de production : `main`.
+
+   ⚠️ Piège : l'écran _Create_ propose d'abord un **Worker** (« Upload static files »). Il crée un
+   Worker avec fichiers statiques (`*.workers.dev`), sans fallback SPA : toute URL profonde
+   (`/login`, `/verify-email?token=…`) répond 404 vide. Le bon projet a une URL `*.pages.dev`.
 3. Sans `404.html` dans le build, Pages sert `index.html` pour tout chemin inconnu (mode SPA) :
    le routeur TanStack prend le relais, rien à configurer.
 4. **Custom domains → Set up a custom domain** → `monptitpresident.eu` (Cloudflare crée l'enregistrement DNS).
