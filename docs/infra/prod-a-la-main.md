@@ -6,28 +6,32 @@ de document : c'est la liste à importer dans Terraform ensuite.
 
 ```
 navigateur ──► Cloudflare (DNS + TLS)
-                 ├─ monptitpresient.online/api/*  ─► Worker « api-proxy » ─► Cloud Run « api » (europe-west1, max 1 instance) ─► Neon (aws-eu-central-1)
-                 └─ monptitpresient.online/*      ─► Pages « mon-ptit-president » (front statique, SPA)
+                 ├─ monptitpresident.eu/api/*  ─► Worker « api-proxy » ─► Cloud Run « api » (europe-west1, max 1 instance) ─► Neon (aws-eu-central-1)
+                 └─ monptitpresident.eu/*      ─► Pages « mon-ptit-president » (front statique, SPA)
 ```
 
-Front et API restent sur **la même origine** (`https://monptitpresient.online`), donc rien ne change dans le
+Front et API restent sur **la même origine** (`https://monptitpresident.eu`), donc rien ne change dans le
 code : cookies `SameSite=Lax` sans attribut `Domain`, appels relatifs `/api/...`, contrôle de
 l'en-tête `Origin` contre `APP_URL`.
 
-Domaine de production : `monptitpresient.online` (registrar Namecheap, sans `www`). Projet Google Cloud :
+Domaine de production : `monptitpresident.eu` (registrar Namecheap, sans `www`). Projet Google Cloud :
 `mon-ptit-president-prod`.
 
 ## Avancement
 
 Mis à jour au fil du montage : c'est le point de reprise (autre machine, autre session).
 
-- [x] 1. DNS délégué à Cloudflare (NS `lana` / `wesley`), Full (strict), Always HTTPS
+Le domaine est passé de `monptitpresient.online` à `monptitpresident.eu` (2026-12-02) : les étapes
+liées au domaine sont à refaire.
+
+- [ ] 1. DNS `monptitpresident.eu` délégué à Cloudflare, Full (strict), Always HTTPS
 - [x] 2. Neon `eu-central-1`, branche `production`, base `app`
-- [x] 3. Resend : domaine vérifié, clé API créée
+- [ ] 3. Resend : nouveau domaine vérifié, nouvelle clé API → nouvelle version de `smtp-pass`
 - [x] 4. Projet GCP `mon-ptit-president-prod`, facturation, budget 5 €, APIs
 - [x] 5. Artifact Registry, image `api:3e0ac45`, secrets, `api-runtime`, Cloud Run `api` (health OK)
+- [ ] 5.5 bis. Nouvelle révision Cloud Run : `APP_URL`, `MAIL_FROM` (et `smtp-pass` latest)
 - [x] 7. Seed : 44 candidats, 8 favoris
-- [ ] 6. OAuth : liens Branding saisis ; reste publication (6.3), client, secret, révision Cloud Run
+- [ ] 6. OAuth : Branding (domaine + 3 liens), publication, client, secret, révision Cloud Run
 - [ ] 8. Cloudflare Pages
 - [ ] 9. Worker `api-proxy`
 - [ ] 10. Recette
@@ -52,11 +56,11 @@ On peut monter l'infra et la tester sans attendre, mais pas inviter les amis :
 
 ## 1. Cloudflare : déléguer le DNS (#79)
 
-1. Cloudflare → **Add a domain** → `monptitpresient.online` → plan **Free**. Vérifier les enregistrements importés
+1. Cloudflare → **Add a domain** → `monptitpresident.eu` → plan **Free**. Vérifier les enregistrements importés
    (il ne doit rien y avoir d'utile : rien ne tourne encore).
 2. Chez Namecheap (Domain List → Manage → Nameservers → _Custom DNS_), remplacer les serveurs de noms par les deux que donne Cloudflare.
 3. Attendre que la zone passe **Active** (quelques minutes à quelques heures).
-   Contrôle : `dig +short NS monptitpresient.online` renvoie les serveurs `*.ns.cloudflare.com`.
+   Contrôle : `dig +short NS monptitpresident.eu` renvoie les serveurs `*.ns.cloudflare.com`.
 4. **SSL/TLS → Overview** : mode **Full (strict)**. **Edge Certificates** : _Always Use HTTPS_ activé.
 
 ## 2. Neon : la base
@@ -92,19 +96,19 @@ souvent : les vérifier sur la page _Pricing_ de Neon le jour du montage.
 Le domaine est chez Cloudflare, donc Resend est simple à brancher (Gmail reste possible, cf.
 `apps/api/.env.example`).
 
-1. Resend → **Domains → Add domain** → `monptitpresient.online`, région `eu-west-1`.
+1. Resend → **Domains → Add domain** → `monptitpresident.eu`, région `eu-west-1`.
 2. Ajouter dans Cloudflare (DNS) les enregistrements donnés : CNAME `send` → `send.forge.rmta.net`
    (SPF et MX de retour), TXT DKIM `resend._domainkey`, TXT `_dmarc`, MX racine (réception). Tous en
    **DNS only** (nuage gris). Cloudflare met les CNAME en _Proxied_ par défaut et avertit quand on
    les repasse en gris : c'est attendu, ils pointent vers Resend, pas vers un serveur à cacher.
    Le « DNS provider » affiché par Resend peut rester « Namecheap » (détecté à l'ajout, pendant la
    propagation) : sans effet sur la vérification. Attendre _Verified_.
-3. **API Keys → Create** : permission _Sending access_, domaine `monptitpresient.online`. C'est le `SMTP_PASS`.
+3. **API Keys → Create** : permission _Sending access_, domaine `monptitpresident.eu`. C'est le `SMTP_PASS`.
 
 Variables qui en découlent :
 
 ```
-MAIL_FROM=Mon p’tit président <noreply@monptitpresient.online>
+MAIL_FROM=Mon p’tit président <noreply@monptitpresident.eu>
 SMTP_HOST=smtp.resend.com
 SMTP_PORT=465
 SMTP_SECURE=true
@@ -187,11 +191,11 @@ rôle **Secret Manager Secret Accessor**.
 
     ```
     NODE_ENV=production
-    APP_URL=https://monptitpresient.online
+    APP_URL=https://monptitpresident.eu
     JWT_ACCESS_TTL_SECONDS=900
     REFRESH_TOKEN_TTL_DAYS=30
     RATE_LIMIT_ENABLED=true
-    MAIL_FROM=Mon p’tit président <noreply@monptitpresient.online>
+    MAIL_FROM=Mon p’tit président <noreply@monptitpresident.eu>
     SMTP_HOST=smtp.resend.com
     SMTP_PORT=465
     SMTP_SECURE=true
@@ -218,19 +222,19 @@ Dans le même projet GCP :
 
 1. **Google Auth Platform → Get started** : nom `Mon p'tit président`, e-mail de support, audience
    _External_.
-   **Branding** : domaine autorisé `monptitpresient.online`, **pas de logo** (un logo déclenche la
+   **Branding** : domaine autorisé `monptitpresident.eu`, **pas de logo** (un logo déclenche la
    vérification de la marque, plusieurs jours). Google exige trois liens pour publier :
-   - home page : `https://monptitpresient.online`
-   - privacy policy : `https://monptitpresient.online/confidentialite`
-   - terms of service : `https://monptitpresient.online/conditions`
+   - home page : `https://monptitpresident.eu`
+   - privacy policy : `https://monptitpresident.eu/confidentialite`
+   - terms of service : `https://monptitpresident.eu/conditions`
 
    Les deux dernières pages sont à créer (#88) : Google ne vérifie pas leur contenu pour des
    scopes non sensibles sans logo, donc on peut publier avant qu'elles existent.
    **Audience → Publish app** (sinon seuls les « test users » peuvent se connecter). Les scopes
    `openid email profile` ne demandent pas de vérification Google.
 2. **Clients → Create client** → _Web application_ `mon-ptit-president-prod` :
-   - Authorized JavaScript origins : `https://monptitpresient.online`
-   - Authorized redirect URIs : `https://monptitpresient.online/api/auth/google/callback`
+   - Authorized JavaScript origins : `https://monptitpresident.eu`
+   - Authorized redirect URIs : `https://monptitpresident.eu/api/auth/google/callback`
 3. Mettre le secret dans `google-client-secret` (5.3), donner l'accès à `api-runtime`, puis
    **Cloud Run → api → Edit & deploy new revision** : `GOOGLE_CLIENT_ID` + secret `GOOGLE_CLIENT_SECRET`.
 
@@ -260,10 +264,10 @@ un projet ne peut pas changer de mode après sa création.
    `mon-ptit-president`, déposer le **contenu** de `apps/web/dist`. Branche de production : `main`.
 3. Sans `404.html` dans le build, Pages sert `index.html` pour tout chemin inconnu (mode SPA) :
    le routeur TanStack prend le relais, rien à configurer.
-4. **Custom domains → Set up a custom domain** → `monptitpresient.online` (Cloudflare crée l'enregistrement DNS).
-   Optionnel : `www.monptitpresient.online` + une _Redirect Rule_ `www` → apex.
+4. **Custom domains → Set up a custom domain** → `monptitpresident.eu` (Cloudflare crée l'enregistrement DNS).
+   Optionnel : `www.monptitpresident.eu` + une _Redirect Rule_ `www` → apex.
 
-Contrôle : `https://monptitpresient.online` affiche l'accueil ; `https://monptitpresient.online/api/health` renvoie encore
+Contrôle : `https://monptitpresident.eu` affiche l'accueil ; `https://monptitpresident.eu/api/health` renvoie encore
 du HTML (le Worker n'est pas branché).
 
 ## 9. Worker « api-proxy » : `/api/*` → Cloud Run
@@ -271,7 +275,7 @@ du HTML (le Worker n'est pas branché).
 1. **Workers & Pages → Create → Worker** : `api-proxy`, **Deploy**, puis **Edit code** et coller :
 
    ```js
-   // Proxies https://monptitpresient.online/api/* to Cloud Run, keeping the browser on a single origin.
+   // Proxies https://monptitpresident.eu/api/* to Cloud Run, keeping the browser on a single origin.
    export default {
      async fetch(request, env) {
        const url = new URL(request.url);
@@ -296,21 +300,21 @@ du HTML (le Worker n'est pas branché).
 
 2. **Settings → Variables and Secrets** : `API_ORIGIN` = `https://api-485495876485.europe-west1.run.app` (type _Text_).
 3. **Settings → Domains & Routes** :
-   - **Add → Route** : `monptitpresient.online/api/*`, zone `monptitpresient.online`, _Fail closed_.
+   - **Add → Route** : `monptitpresident.eu/api/*`, zone `monptitpresident.eu`, _Fail closed_.
    - Désactiver `workers.dev` et les _Preview URLs_ (le proxy ne doit répondre que sur le domaine).
 
    Sur un même nom d'hôte, la route d'un Worker passe avant le domaine personnalisé de Pages.
 
-Contrôle : `curl https://monptitpresient.online/api/health` → `{"status":"ok"}`.
+Contrôle : `curl https://monptitpresident.eu/api/health` → `{"status":"ok"}`.
 
 ## 10. Recette
 
-- [ ] `https://monptitpresient.online` charge, en HTTPS, rechargement d'une page profonde OK (SPA)
+- [ ] `https://monptitpresident.eu` charge, en HTTPS, rechargement d'une page profonde OK (SPA)
 - [ ] Inscription → e-mail reçu (Resend → _Emails_ pour voir les envois) → lien → connecté
 - [ ] Déconnexion / reconnexion ; après 15 min, l'access token se rafraîchit sans retour au login
 - [ ] Connexion Google
 - [ ] Mot de passe oublié
-- [ ] Les cookies `access_token` / `refresh_token` sont posés sur `monptitpresient.online`, `Secure`, `HttpOnly`
+- [ ] Les cookies `access_token` / `refresh_token` sont posés sur `monptitpresident.eu`, `Secure`, `HttpOnly`
 - [ ] Cloud Run → Metrics : une seule instance au maximum ; Logs sans erreur au démarrage
 - [ ] Neon : les tables et le pool de candidats sont là
 
@@ -331,19 +335,19 @@ instant passé, dans la fenêtre de restauration du plan). Revenir à la révisi
 
 À remplir au fur et à mesure (noms et identifiants, **jamais de valeurs secrètes**).
 
-| Fournisseur | Ressource                         | Nom / ID                                                                                                                                     |
-| ----------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cloudflare  | Zone (NS `lana`, `wesley`)        | `monptitpresient.online`                                                                                                                     |
-| Cloudflare  | SSL mode, Always HTTPS            | Full (strict), on                                                                                                                            |
-| Cloudflare  | DNS Resend (SPF, DKIM, MX)        | CNAME `send` → `send.forge.rmta.net`, TXT `resend._domainkey`, TXT `_dmarc` (p=none), MX `@` → `receive-euw1.forge.rmta.net` (tous DNS only) |
-| Cloudflare  | Pages project (Direct Upload)     | `mon-ptit-president`, custom domain apex                                                                                                     |
-| Cloudflare  | Worker + var `API_ORIGIN` + route | `api-proxy`, `monptitpresient.online/api/*`                                                                                                  |
-| Neon        | Projet / région / branche / base  | `mon-ptit-president`, `ep-curly-paper-bgajrot0` (eu-central-1), `production`, `app`, rôle `app_owner`                                        |
-| Resend      | Domaine + clé API                 |                                                                                                                                              |
-| GCP         | Projet + budget                   | `mon-ptit-president-prod`, 5 €/mois                                                                                                          |
-| GCP         | APIs activées                     | run, artifactregistry, secretmanager                                                                                                         |
-| GCP         | Artifact Registry                 | `europe-west1/api`, cleanup keep 5                                                                                                           |
-| GCP         | Secrets                           | `database-url`, `jwt-access-secret`, `smtp-pass`, `google-client-secret`                                                                     |
-| GCP         | Service account                   | `api-runtime` (secretAccessor par secret)                                                                                                    |
-| GCP         | Cloud Run service                 | `api`, europe-west1, 0–1, 512 MiB, port 3000, `https://api-485495876485.europe-west1.run.app`                                                |
-| GCP         | OAuth branding + client Web       | `mon-ptit-president-prod`                                                                                                                    |
+| Fournisseur | Ressource                         | Nom / ID                                                                                              |
+| ----------- | --------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Cloudflare  | Zone (NS à noter)                 | `monptitpresident.eu`                                                                                 |
+| Cloudflare  | SSL mode, Always HTTPS            | Full (strict), on                                                                                     |
+| Cloudflare  | DNS Resend (SPF, DKIM, MX)        | à noter (sur l'ancien domaine : CNAME `send`, TXT DKIM, TXT `_dmarc`, MX `@`, tous DNS only)          |
+| Cloudflare  | Pages project (Direct Upload)     | `mon-ptit-president`, custom domain apex                                                              |
+| Cloudflare  | Worker + var `API_ORIGIN` + route | `api-proxy`, `monptitpresident.eu/api/*`                                                              |
+| Neon        | Projet / région / branche / base  | `mon-ptit-president`, `ep-curly-paper-bgajrot0` (eu-central-1), `production`, `app`, rôle `app_owner` |
+| Resend      | Domaine + clé API                 |                                                                                                       |
+| GCP         | Projet + budget                   | `mon-ptit-president-prod`, 5 €/mois                                                                   |
+| GCP         | APIs activées                     | run, artifactregistry, secretmanager                                                                  |
+| GCP         | Artifact Registry                 | `europe-west1/api`, cleanup keep 5                                                                    |
+| GCP         | Secrets                           | `database-url`, `jwt-access-secret`, `smtp-pass`, `google-client-secret`                              |
+| GCP         | Service account                   | `api-runtime` (secretAccessor par secret)                                                             |
+| GCP         | Cloud Run service                 | `api`, europe-west1, 0–1, 512 MiB, port 3000, `https://api-485495876485.europe-west1.run.app`         |
+| GCP         | OAuth branding + client Web       | `mon-ptit-president-prod`                                                                             |
