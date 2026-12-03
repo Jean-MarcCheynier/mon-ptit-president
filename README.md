@@ -226,3 +226,4 @@ Le script refuse toute base qui n'est pas sur la machine (`localhost`) : jamais 
 
 *Data seeds and migrations
 *Playwright e2e
+# DockerExercises
